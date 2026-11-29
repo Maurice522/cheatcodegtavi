@@ -47,6 +47,9 @@ const ogImageURL = new URL(ogImage, Astro.site);
       (function () {
         var p = location.pathname, s = p.split('/')[1] || 'home';
         var group = p.indexOf('/cheats/gta-6/') === 0 ? 'gta6-cheats' : p.indexOf('/cheats/code/') === 0 ? 'gta5-cheats' : s;
+        // Only the production site reports to GA4 (local previews and test
+        // deploys would otherwise pollute the numbers).
+        if (!/(^|\.)cheatcodegtavi\.com$/.test(location.hostname)) window['ga-disable-G-SBMBK35DZW'] = true;
         gtag('config', 'G-SBMBK35DZW', { content_group: group });
       })();
       // window.cctrack(name, params): custom GA4 events. Never throws, never sends personal data.
