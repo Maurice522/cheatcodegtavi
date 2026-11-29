@@ -121,7 +121,7 @@ export function mergeCatalog(perSource, confirmed = new Map()) {
       const ck = codeKey({ ps5: r.ps5 });
       namesByCode.set(ck, (namesByCode.get(ck) ?? new Set()).add(nameKey(r.name)));
     }
-    const rows = raw.map((r) => (r.ps5 && namesByCode.get(codeKey({ ps5: r.ps5 })).size > 1 ? { ...r, ps5: null, ambiguous: true } : r));
+    const rows = raw.map((r) => (r.ps5 && namesByCode.get(codeKey({ ps5: r.ps5 })).size > 1 ? { ...r, ps5: null, rejectedPs5: r.ps5, otherNames: [...namesByCode.get(codeKey({ ps5: r.ps5 }))].filter((n) => n !== nameKey(r.name)) } : r));
     for (const r of rows) {
       let k = nameKey(r.name);
       if (!k) continue;
@@ -130,13 +130,15 @@ export function mergeCatalog(perSource, confirmed = new Map()) {
       if (!byName.has(k) && k.length >= 8) k = [...byName.keys()].find((o) => o.length >= 8 && editDistance(o, k) <= 2) ?? k;
       let e = byName.get(k);
       if (!e) {
-        e = { key: k, name: r.name, category: r.category, order: order++, effect: "", unlock: "", codes: [], sources: [], names: {} };
+        e = { key: k, name: r.name, category: r.category, order: order++, effect: "", unlock: "", codes: [], sources: [], names: {}, rejected: [] };
         byName.set(k, e);
       }
       e.names[r.name] = (e.names[r.name] ?? 0) + 1;
       if (!e.effect && r.effect) e.effect = r.effect;
       if (!e.unlock && r.unlock) e.unlock = r.unlock;
       if (!e.sources.some((s) => s.outlet === outlet)) e.sources.push({ outlet, url });
+      // Kept for the public "where outlets got it wrong" report.
+      if (r.rejectedPs5) e.rejected.push({ outlet, ps5: r.rejectedPs5, reason: "same-code-twice", otherNames: r.otherNames });
       if (r.ps5) {
         const ck = codeKey({ ps5: r.ps5 });
         let code = e.codes.find((c) => c.key === ck);
@@ -156,6 +158,8 @@ export function mergeCatalog(perSource, confirmed = new Map()) {
     const winners = list.filter((x) => x.n === max);
     for (const { e } of list) {
       if (winners.length === 1 && winners[0].e === e) continue;
+      const dropped = e.codes.find((c) => c.key === ck);
+      if (dropped) for (const o of dropped.outlets) e.rejected.push({ outlet: o, ps5: dropped.ps5, reason: "belongs-to-other", otherNames: winners.map((w) => w.e.key) });
       e.codes = e.codes.filter((c) => c.key !== ck);
       e.disputed = true;
     }

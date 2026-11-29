@@ -1,0 +1,145 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import PageHero from '../../../components/PageHero.astro';
+import ButtonSequence from '../../../components/ButtonSequence.astro';
+import { getCheatCatalog, outletList, type CatalogCheat } from '../../../lib/cheat-catalog';
+import { gta6CheatPath, outletName } from '../../../lib/gta6-cheats';
+
+// Generated from the hourly catalog: every place a major GTA 6 cheat guide
+// lists a code that clashes with its own page or with the other guides. This
+// is original data nobody else publishes, so it's written to be citable.
+const catalog = await getCheatCatalog();
+const byKey = new Map(catalog.map((c) => [c.key, c]));
+const nameOf = (k: string) => byKey.get(k)?.name ?? k;
+const problems = catalog.filter((c) => (c.rejected?.length ?? 0) > 0 || c.codes.length > 1);
+const updated = catalog[0]?.updatedAt?.slice(0, 10) ?? new Date().toISOString().slice(0, 10);
+
+// Per-outlet scorecard: codes listed vs codes we had to reject.
+const outlets = new Map<string, { listed: number; rejected: number; url: string }>();
+for (const c of catalog) {
+  for (const s of c.sources) if (!outlets.has(s.outlet)) outlets.set(s.outlet, { listed: 0, rejected: 0, url: s.url });
+  for (const code of c.codes) for (const o of code.outlets) outlets.get(o)!.listed++;
+  for (const r of c.rejected ?? []) { const x = outlets.get(r.outlet); if (x) { x.listed++; x.rejected++; } }
+}
+const scorecard = [...outlets.entries()].sort((a, b) => b[1].listed - a[1].listed);
+const describe = (c: CatalogCheat, r: NonNullable<CatalogCheat['rejected']>[number]) =>
+  r.reason === 'same-code-twice'
+    ? `${outletName(r.outlet)} lists this exact code for both ${c.name} and ${r.otherNames.map(nameOf).join(', ')}, so at least one of them is wrong.`
+    : `${outletName(r.outlet)} lists this code for ${c.name}, but other outlets give it to ${r.otherNames.map(nameOf).join(', ')}.`;
+const totalRejected = scorecard.reduce((n, [, v]) => n + v.rejected, 0);
+const answer = problems.length
+  ? `As of ${updated}, we found ${totalRejected} GTA 6 cheat code${totalRejected === 1 ? '' : 's'} on major guide sites that clash with the same page or with other outlets, affecting ${problems.length} cheats. We don't list those codes as confirmed; we check every guide again each hour.`
+  : `As of ${updated}, the major GTA 6 cheat guides we track agree on every code they list.`;
+const faq = [
+  { q: 'Are GTA 6 cheat code lists accurate?', a: `Mostly, but not always. ${answer}` },
+  { q: 'Why does a GTA 6 cheat code not work?', a: 'Besides not having finished the story or unlocked the cheat, the code itself may be wrong: some guides list the same code for two different cheats. Use a code that at least two outlets agree on.' },
+  { q: 'How do you decide which GTA 6 code is right?', a: 'A code is Confirmed only when its exact input appears for that cheat on an official Rockstar page or on two independent major outlets after launch. A code an outlet lists for two different cheats is never counted.' },
+];
+---
+
+<Layout
+  title="GTA 6 Cheat Code Errors: Where Guides Disagree"
+  description={`Which major GTA 6 cheat guides list wrong or conflicting codes, checked hourly across Polygon, Eurogamer, Rock Paper Shotgun and Radio Times. ${problems.length} cheats affected right now.`}
+  ogType="article"
+  ogImage="/og/gta-6/all.png"
+>
+  <PageHero eyebrow="Checked every hour" title="GTA 6 Cheat Code Errors" subtitle="Where the big guides list codes that contradict themselves or each other." accent="gold" />
+
+  <div class="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
+    <nav aria-label="Breadcrumb" class="text-caption mb-6 text-text-muted">
+      <a href="/" class="hover:text-text-primary">Home</a>
+      <span class="mx-2">/</span>
+      <a href="/cheats/gta-6/" class="hover:text-text-primary">GTA 6 Cheats</a>
+      <span class="mx-2">/</span>
+      <span class="text-text-secondary">Code errors</span>
+    </nav>
+
+    <p class="text-body-lg text-text-secondary" data-answer><strong class="text-text-primary">Short answer:</strong> {answer}</p>
+
+    <section class="mt-10">
+      <h2 class="text-heading-md text-text-primary">Conflicting GTA 6 cheat codes</h2>
+      {problems.length === 0 && <p class="text-body-md mt-3 text-text-secondary">No conflicts right now.</p>}
+      <ul class="mt-4 flex flex-col gap-4">
+        {problems.map((c) => (
+          <li class="rounded-xl border border-border-default bg-bg-surface p-5">
+            <h3 class="text-heading-sm text-text-primary">
+              {c.confirmedSlug ? <a href={gta6CheatPath(c.confirmedSlug)} class="hover:text-accent-secondary hover:underline">{c.name}</a> : c.name}
+            </h3>
+            {c.codes.length > 0 && (
+              <div class="mt-3 flex flex-col gap-3">
+                {c.codes.map((code) => (
+                  <div>
+                    <p class="text-caption mb-1 text-text-muted">{code.outlets.length > 1 ? 'Agreed by' : 'Listed by'} {outletList(code.outlets)}{c.status === 'confirmed' && code === c.codes[0] ? ' (confirmed)' : ''}</p>
+                    <ButtonSequence buttons={code.ps5} size="sm" />
+                  </div>
+                ))}
+              </div>
+            )}
+            {(c.rejected ?? []).map((r) => (
+              <div class="mt-3 rounded-lg border border-rumored/40 p-3">
+                <p class="text-caption mb-1 text-rumored">Rejected</p>
+                <ButtonSequence buttons={r.ps5} size="sm" />
+                <p class="text-body-sm mt-2 text-text-secondary">{describe(c, r)}</p>
+              </div>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="mt-12">
+      <h2 class="text-heading-md text-text-primary">Outlet scorecard</h2>
+      <div class="mt-4 overflow-x-auto rounded-xl border border-border-default">
+        <table class="text-body-sm w-full text-left">
+          <thead class="bg-bg-surface text-text-primary"><tr><th scope="col" class="px-4 py-3">Outlet</th><th scope="col" class="px-4 py-3">Codes listed</th><th scope="col" class="px-4 py-3">Codes rejected</th></tr></thead>
+          <tbody>
+            {scorecard.map(([o, v]) => (
+              <tr class="border-t border-border-default">
+                <th scope="row" class="px-4 py-3 font-semibold"><a href={v.url} rel="nofollow noopener" target="_blank" class="text-accent-secondary hover:underline">{outletName(o)}</a></th>
+                <td class="px-4 py-3 text-text-secondary">{v.listed}</td>
+                <td class="px-4 py-3 text-text-secondary">{v.rejected}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="text-caption mt-3 text-text-muted">Counts of codes each outlet's GTA 6 cheat guide lists, read automatically from their pages. Guides are updated often, so an error here may already be fixed on their site by the next hourly check. Last checked {updated}.</p>
+    </section>
+
+    <section class="mt-12">
+      <h2 class="text-heading-md text-text-primary">How we check</h2>
+      <p class="text-body-md mt-3 text-text-secondary">
+        Every hour we read the GTA 6 cheat lists from Polygon, Eurogamer, Rock Paper Shotgun and Radio Times and match codes by cheat name. A code is rejected when one page lists the identical button sequence for two different cheats, or when other outlets give that sequence to a different cheat. Rejected codes never count toward a <a href="/cheats/gta-6/" class="text-accent-secondary hover:underline">Confirmed</a> code. See every cheat in the <a href="/cheats/gta-6/#all-cheats" class="text-accent-secondary hover:underline">full list of 61</a>, or our <a href="/editorial-policy/" class="text-accent-secondary hover:underline">editorial policy</a>.
+      </p>
+    </section>
+
+    <section class="mt-12">
+      <h2 class="text-heading-md text-text-primary">Questions</h2>
+      <div class="mt-4 flex flex-col gap-3">
+        {faq.map((f) => (
+          <details class="rounded-xl border border-border-default bg-bg-surface p-5" open>
+            <summary class="text-heading-sm cursor-pointer list-none text-text-primary marker:content-none">{f.q}</summary>
+            <p class="text-body-md mt-3 text-text-secondary">{f.a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </div>
+
+  <script type="application/ld+json" set:html={JSON.stringify({
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Dataset',
+        name: 'GTA 6 cheat code discrepancies across major guides',
+        description: answer,
+        url: 'https://cheatcodegtavi.com/cheats/gta-6/code-errors/',
+        dateModified: updated,
+        creator: { '@type': 'Organization', name: 'CheatCodeGTAVI.com', url: 'https://cheatcodegtavi.com' },
+        isBasedOn: scorecard.map(([, v]) => v.url),
+        license: 'https://creativecommons.org/licenses/by/4.0/',
+      },
+      { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+    ],
+  })} />
+</Layout>

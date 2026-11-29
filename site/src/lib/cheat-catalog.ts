@@ -25,6 +25,9 @@ export interface CatalogCheat {
   status: CatalogStatus;
   confirmedSlug?: string;
   updatedAt?: string;
+  /** Codes an outlet listed that we rejected: the same code under two cheat
+   *  names on one page, or a code other outlets give to a different cheat. */
+  rejected?: { outlet: string; ps5: Button[]; reason: 'same-code-twice' | 'belongs-to-other'; otherNames: string[] }[];
 }
 
 export const CATEGORY_ORDER = ['Player', 'Combat', 'Spawn Vehicle', 'Environment', 'Screen Filters'];

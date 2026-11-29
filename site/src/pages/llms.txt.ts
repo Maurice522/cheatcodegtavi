@@ -20,6 +20,7 @@ export const GET: APIRoute = async () => {
     '## GTA 6 cheats',
     `- [Confirmed GTA 6 cheat codes](${SITE}/cheats/gta-6/): every confirmed code with its unlock requirement and sources`,
     `- [How to activate cheats in GTA 6](${SITE}/cheats/gta-6/how-to-activate-cheats/): PS5 and Xbox steps, unlocking, cheats menu, trophies, saving, turning cheats off, and why cheats don't work`,
+    `- [GTA 6 cheat code errors](${SITE}/cheats/gta-6/code-errors/): where major guides (Polygon, Eurogamer, Rock Paper Shotgun, Radio Times) list conflicting or duplicated cheat codes, checked hourly`,
     `- [GTA 6 cheat unlock tracker](${SITE}/cheats/gta-6/tracker/): checklist of confirmed cheats and their requirements`,
     ...cheats.map(
       (c) =>
