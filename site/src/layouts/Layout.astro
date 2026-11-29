@@ -62,11 +62,24 @@ const ogImageURL = new URL(ogImage, Astro.site);
       });
     </script>
 
-    <!-- Google AdSense -->
-    <script
-      async
-      src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7283129222281584"
-      crossorigin="anonymous"></script>
+    <!-- Google AdSense: the meta tag verifies site ownership; the ad script loads
+         after the page is usable (on first interaction, or 4s after load) so it
+         never delays rendering. -->
+    <meta name="google-adsense-account" content="ca-pub-7283129222281584" />
+    <script is:inline>
+      (function () {
+        var done = false;
+        function load() {
+          if (done) return; done = true;
+          var s = document.createElement('script');
+          s.async = true; s.crossOrigin = 'anonymous';
+          s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7283129222281584';
+          document.head.appendChild(s);
+        }
+        ['scroll', 'pointerdown', 'keydown', 'touchstart'].forEach(function (e) { addEventListener(e, load, { once: true, passive: true }); });
+        addEventListener('load', function () { setTimeout(load, 4000); });
+      })();
+    </script>
 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
